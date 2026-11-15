@@ -204,7 +204,7 @@ export const homePage = {
       replyToLabel: 'Reply to',
       emailPlaceholder: 'you@email.com',
       topicLabel: 'About',
-      topics: ['Just saying hi', 'A project idea', 'Working with you', 'Press'],
+      // topics: ['Just saying hi', 'A project idea', 'Working with you', 'Press'],
       sendLabel: 'Drop in the postbox →',
       sendingLabel: 'Posting…',
       errorLabel: 'Didn’t go through — try again',
@@ -214,6 +214,8 @@ export const homePage = {
       title: 'Thank you',
       text: 'Your postcard is pinned to the pass. A chef will write back within two working days.',
       againLabel: 'Write another',
+      referenceLabel: 'Your reference',
+      noConfirmationNote: 'We couldn’t email you a confirmation, but your postcard reached us',
     },
   },
 }

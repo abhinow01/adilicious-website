@@ -1362,6 +1362,7 @@ a { text-decoration: none; }
 .pc-back-eyebrow { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--red); }
 .pc-back-title { font-size: clamp(40px, 6vw, 88px); font-weight: 900; letter-spacing: -0.04em; line-height: 0.95; }
 .pc-back-copy { max-width: 36ch; opacity: 0.75; }
+.pc-back-ref { max-width: 40ch; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.6; }
 .pc-again { margin-top: 10px; text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
