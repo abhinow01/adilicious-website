@@ -230,7 +230,7 @@ function Postcard({ copy, thanks }) {
           {/* honeypot for bots */}
           <input type="text" name="company" tabIndex={-1} autoComplete="off" className="pc-hp" aria-hidden="true" />
 
-          <button className="pc-send" type="submit" disabled={status === 'sending'} aria-describedby="pc-status">
+          <button className="pc-send" type="submit" disabled={status === 'sending'} aria-describedby="pc-status" data-steam data-steam-tone="warm">
             {status === 'sending' ? copy.sendingLabel : status === 'error' ? copy.errorLabel : copy.sendLabel}
           </button>
           <p id="pc-status" className="sr-only" role="status">{status === 'error' ? errorText : ''}</p>

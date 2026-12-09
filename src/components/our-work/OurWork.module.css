@@ -1,0 +1,234 @@
+/* "Our Work" — golden-ratio modular grid. Layout data lives in workData.js.
+   The grid is made of SQUARE units: rows are exactly as tall as columns are wide, so a tile
+   spanning 13×8 units really is a 13:8 (≈ φ) rectangle at every screen size. */
+
+.section {
+  position: relative;
+  z-index: 1;
+  background: var(--blue-ink, #0e273b);
+  color: var(--cream, #f0e3b5);
+  font-family: var(--font-sans);
+  padding: 120px 56px 140px;
+  overflow: hidden; /* tiles start slightly outside their slots while assembling */
+}
+
+/* ── Heading ─────────────────────────────────────────────────────────────── */
+.head {
+  max-width: 1480px;
+  margin: 0 auto 56px;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold, #c89a3f);
+  margin-bottom: 18px;
+}
+.title {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: clamp(56px, 7vw, 110px);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+}
+.title em {
+  font-style: italic;
+  text-transform: none;
+  font-weight: 400;
+  color: var(--red, #b8332b);
+  letter-spacing: -0.02em;
+}
+.sub {
+  margin: 20px 0 0;
+  max-width: 46ch;
+  font-size: clamp(15px, 1.3vw, 20px);
+  line-height: 1.45;
+  color: var(--cream-deep, #e2d291);
+}
+.sub em {
+  font-style: italic;
+}
+
+/* ── Grid ────────────────────────────────────────────────────────────────── */
+.frame {
+  max-width: 1480px;
+  margin: 0 auto;
+  container-type: inline-size; /* the grid sizes its square units from its own width */
+}
+.grid {
+  --layout: mobile;
+  --cols: 8;
+  --gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  gap: var(--gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each layout uses its own placement variables (set inline per tile) and shows only the
+   tiles that have a placement in it. */
+@media (max-width: 767.98px) {
+  .tile {
+    grid-column: var(--m-col);
+    grid-row: var(--m-row);
+  }
+  .tile:not([data-mobile]) {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .grid {
+    --layout: tablet;
+    --cols: 13;
+    --gap: 10px;
+  }
+  .tile {
+    grid-column: var(--t-col);
+    grid-row: var(--t-row);
+  }
+  .tile:not([data-tablet]) {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .grid {
+    --layout: desktop;
+    --cols: 21;
+    --gap: 12px;
+  }
+  .tile {
+    grid-column: var(--d-col);
+    grid-row: var(--d-row);
+  }
+  .tile:not([data-desktop]) {
+    display: none;
+  }
+}
+
+/* ── Tiles ───────────────────────────────────────────────────────────────── */
+.tile {
+  position: relative;
+  min-width: 0;
+  container-type: size; /* type in slides and captions scales with the tile */
+  will-change: transform, opacity;
+}
+.figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--blue-deep, #163a55);
+}
+.media {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.media img,
+.media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) {
+  .tile:hover .media img,
+  .tile:hover .media video {
+    transform: scale(1.04);
+  }
+}
+
+/* Caption: always visible (nothing is hover-only), sized to the tile. */
+.caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: clamp(8px, 4cqi, 22px);
+  padding-top: clamp(24px, 14cqh, 64px);
+  background: linear-gradient(180deg, transparent, rgba(8, 22, 34, 0.82));
+  color: var(--cream, #f0e3b5);
+  pointer-events: none;
+}
+.captionMeta {
+  font-size: clamp(9px, 2.6cqi, 12px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cream-deep, #e2d291);
+  opacity: 0.85;
+}
+.captionTitle {
+  font-size: clamp(13px, 6cqi, 34px);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+/* On tiles narrower than ~180px only the title fits comfortably. */
+@container (max-width: 180px) {
+  .captionMeta {
+    display: none;
+  }
+}
+
+/* ── Campaign slides, set in type ────────────────────────────────────────── */
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(10px, 7cqi, 36px);
+}
+.slideRed {
+  background: var(--red, #b8332b);
+  color: var(--cream, #f0e3b5);
+}
+.slideCream {
+  background: var(--cream, #f0e3b5);
+  color: var(--blue-ink, #0e273b);
+}
+.slideEyebrow {
+  font-size: clamp(8px, 4.5cqi, 12px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.slideText {
+  font-size: clamp(16px, 16cqi, 96px);
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+/* Slides carry their own words, so their caption only shows the campaign line. */
+.tileSlide .caption {
+  background: none;
+  padding-top: 0;
+  color: inherit;
+}
+.tileSlide .captionTitle {
+  display: none;
+}
+.slideOnCream .captionMeta {
+  color: var(--blue-ink, #0e273b);
+}
+
+@media (max-width: 767.98px) {
+  .section {
+    padding: 88px 20px 96px;
+  }
+  .head {
+    margin-bottom: 36px;
+  }
+}
