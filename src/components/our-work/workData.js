@@ -1,81 +1,61 @@
-export const LAYOUTS = {
-  desktop: { columns: 21, minWidth: 1280 },
-  tablet: { columns: 13, minWidth: 768 },
-  mobile: { columns: 8, minWidth: 0 },
-};
+// "Our Work" — hardcoded for now (not in Sanity yet; see the privacy notes before moving it).
+// Media is temporarily reused across tiles so the layout and animations can be judged.
+// Replace `media` entries with real assets in /public/work/ when they're ready.
+//
+// Each slide is one category of work and one composition (see spiral.js):
+//   layout  'spiral' | 'mirror' | 'flip'   which way the golden rectangle is cut
+//   items   1–5, largest first (item 1 gets the 13×13 square, item 2 the 8×8, …).
+//           Fewer items = fewer, larger tiles. On narrow phones only the first four show.
+//
+// Item kinds:
+//   image  { src, alt }                  next/image, cropped to fill the tile
+//   video  { src, poster }               muted loop, plays only while visible
+//   slide  { eyebrow, number, text, tone: 'red' | 'cream' | 'blue' }   a campaign slide set in type
+
 const SWEET = '/work/sample-sweet.jpg';
 const CRAVE = '/work/sample-crave.jpg';
 const SWEET_VIDEO = '/videos/dessert.mp4';
-export const WORK_TILES = [
+
+const SWEET_ALT = 'Golden sweets piled in a bowl, softly lit (placeholder still)';
+const CRAVE_ALT = 'Bruschetta topped with roasted tomatoes and herbs (placeholder still)';
+
+export const SLIDES = [
   {
-    id: 'sweet-on-strangers',
-    kind: 'video',
-    media: { src: SWEET_VIDEO, poster: SWEET },
-    client: 'Marigold Confections',
-    title: 'Sweet on Strangers',
-    category: 'Brand anthem',
-    place: { desktop: [1, 13, 1, 13], tablet: [1, 8, 1, 8], mobile: [1, 8, 1, 8] },
+    id: 'client-work',
+    label: 'Client work',
+    blurb: 'Advertisements and campaigns made for brands we love.',
+    layout: 'spiral',
+    items: [
+      { id: 'sweet-on-strangers', kind: 'video', media: { src: SWEET_VIDEO, poster: SWEET }, client: 'Marigold Confections', title: 'Sweet on Strangers', category: 'Brand anthem' },
+      { id: 'crave-manifesto', kind: 'image', media: { src: CRAVE, alt: CRAVE_ALT }, client: 'Solano Hot Sauce', title: 'The Crave Manifesto', category: 'Advertisement' },
+      { id: 'lights-or-whatever', kind: 'image', media: { src: SWEET, alt: SWEET_ALT }, client: 'Bayside Studios', title: 'Lights, Or Whatever', category: 'Series identity' },
+      { id: 'pour-decisions', kind: 'image', media: { src: CRAVE, alt: CRAVE_ALT }, client: 'Hexa', title: 'Pour Decisions', category: 'Print' },
+      { id: 'slow-cooked', kind: 'image', media: { src: SWEET, alt: SWEET_ALT }, client: 'Folio', title: 'Slow Cooked', category: 'Social' },
+    ],
   },
   {
-    id: 'crave-manifesto',
-    kind: 'image',
-    media: { src: CRAVE, alt: 'Bruschetta topped with roasted tomatoes and herbs (placeholder still)' },
-    client: 'Solano Hot Sauce',
-    title: 'The Crave Manifesto',
-    category: 'Advertisement',
-    place: { desktop: [14, 8, 1, 8], tablet: [9, 5, 1, 5], mobile: [1, 5, 9, 5] },
+    id: 'talk-is-cheap',
+    label: 'Talk Is Cheap',
+    blurb: 'Our latest campaign: a handful of slides and the film that started it.',
+    layout: 'flip',
+    items: [
+      { id: 'tic-01', kind: 'slide', slide: { eyebrow: 'Talk Is Cheap', number: '01', text: 'Talk is cheap.', tone: 'red' }, client: 'Adilicious', title: 'Talk Is Cheap', category: 'Campaign · slide 01' },
+      { id: 'tic-film', kind: 'video', media: { src: SWEET_VIDEO, poster: SWEET }, client: 'Adilicious', title: 'The Film', category: 'Campaign film' },
+      { id: 'tic-02', kind: 'slide', slide: { eyebrow: 'Talk Is Cheap', number: '02', text: 'Taste isn’t.', tone: 'cream' }, client: 'Adilicious', title: 'Talk Is Cheap', category: 'Campaign · slide 02' },
+      { id: 'tic-still', kind: 'image', media: { src: CRAVE, alt: CRAVE_ALT }, client: 'Adilicious', title: 'On Set', category: 'Campaign still' },
+      { id: 'tic-03', kind: 'slide', slide: { eyebrow: 'Talk Is Cheap', number: '03', text: 'Come hungry.', tone: 'blue' }, client: 'Adilicious', title: 'Talk Is Cheap', category: 'Campaign · slide 03' },
+    ],
   },
   {
-    id: 'talk-is-cheap-01',
-    kind: 'slide',
-    slide: { eyebrow: 'Talk Is Cheap', number: '01', text: 'Talk is cheap.', tone: 'red' },
-    client: 'Adilicious',
-    title: 'Talk Is Cheap',
-    category: 'Campaign · slide 01',
-    place: { desktop: [17, 5, 9, 5], tablet: [11, 3, 6, 3] },
-  },
-  {
-    id: 'lights-or-whatever',
-    kind: 'image',
-    media: { src: SWEET, alt: 'Golden sweets piled in a bowl, softly lit (placeholder still)' },
-    client: 'Bayside Studios',
-    title: 'Lights, Or Whatever',
-    category: 'Series identity',
-    place: { desktop: [14, 3, 11, 3], tablet: [9, 2, 6, 3], mobile: [6, 3, 9, 5] },
-  },
-  {
-    id: 'talk-is-cheap-02',
-    kind: 'slide',
-    slide: { eyebrow: 'Talk Is Cheap', number: '02', text: 'Taste isn’t.', tone: 'cream' },
-    client: 'Adilicious',
-    title: 'Talk Is Cheap',
-    category: 'Campaign · slide 02',
-    place: { desktop: [14, 3, 9, 2] },
-  },
-  {
-    id: 'hexa-spec',
-    kind: 'image',
-    media: { src: CRAVE, alt: 'Bruschetta topped with roasted tomatoes and herbs (placeholder still)' },
-    client: 'Hexa',
-    title: 'Pour Decisions',
-    category: 'Spec work',
-    place: { desktop: [1, 8, 14, 8] },
-  },
-  {
-    id: 'folio-spec',
-    kind: 'image',
-    media: { src: SWEET, alt: 'Golden sweets piled in a bowl, softly lit (placeholder still)' },
-    client: 'Folio',
-    title: 'Slow Cooked',
-    category: 'Spec campaign',
-    place: { desktop: [9, 13, 14, 8], tablet: [1, 13, 9, 8], mobile: [1, 8, 14, 5] },
+    id: 'other-work',
+    label: 'Other work',
+    blurb: 'Experiments, spec work and formats we couldn’t resist.',
+    layout: 'mirror',
+    items: [
+      { id: 'pour-decisions-spec', kind: 'image', media: { src: CRAVE, alt: CRAVE_ALT }, client: 'Hexa', title: 'Pour Decisions', category: 'Spec work' },
+      { id: 'slow-cooked-spec', kind: 'video', media: { src: SWEET_VIDEO, poster: SWEET }, client: 'Folio', title: 'Slow Cooked', category: 'Spec campaign' },
+      { id: 'kitchen-type', kind: 'slide', slide: { eyebrow: 'Experiment', number: '04', text: 'Hot off the pass.', tone: 'red' }, client: 'Studio', title: 'Hot off the Pass', category: 'Type experiment' },
+      { id: 'table-for-two', kind: 'image', media: { src: SWEET, alt: SWEET_ALT }, client: 'Studio', title: 'Table for Two', category: 'Photography' },
+    ],
   },
 ];
-export function imageSizes(place) {
-  const pct = (layout) => Math.ceil((place[layout][1] / LAYOUTS[layout].columns) * 100);
-  const parts = [];
-  if (place.desktop) parts.push(`(min-width: ${LAYOUTS.desktop.minWidth}px) min(${pct('desktop')}vw, ${Math.ceil(14.8 * pct('desktop'))}px)`);
-  if (place.tablet) parts.push(`(min-width: ${LAYOUTS.tablet.minWidth}px) ${pct('tablet')}vw`);
-  parts.push(place.mobile ? `${pct('mobile')}vw` : '50vw');
-  return parts.join(', ');
-} 
