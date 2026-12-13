@@ -64,7 +64,7 @@ function Reservation({ eyebrow, title, body, form = {}, contacts = [] }) {
             <label htmlFor="rs-brief">{form.briefLabel}</label>
             <textarea id="rs-brief" rows={3} placeholder={form.briefPlaceholder}></textarea>
           </div>
-          <button className="btn-primary" type="submit">
+          <button className="btn-primary" type="submit" data-steam data-steam-tone="warm">
             {submitted ? form.successLabel : form.submitLabel}
           </button>
         </form>

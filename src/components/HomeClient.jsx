@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import SteamHover from './SteamHover';
 import HeroCarousel from './HeroCarousel';
 import { Reservation } from './Plate';
 import PlateSection from '@/components/PlateSection';
@@ -12,6 +13,8 @@ import { ScrollSmoother } from '@/lib/gsap';
 import Image from 'next/image';
 import useIsMobile from '@/hooks/useIsMobile';
 import HangingSignLoader from '@/components/loader';
+import OurWork from './our-work/OurWork';
+
 const TWEAK_DEFAULTS = { fontPreset: 'Classic', tableColor: '#b8332b' };
 
 const FONT_PRESETS = {
@@ -141,7 +144,7 @@ export default function HomeClient({ home, settings, isDraftMode = false }) {
           <a href="#reserve" onClick={scrollToHash}>Book</a>
           <a href="#hello" onClick={scrollToHash}>Say hello</a>
         </div>
-        <a className="nav-cta" href="#reserve" onClick={scrollToHash}>Reserve a Table</a>
+        <a className="nav-cta" href="#reserve" onClick={scrollToHash} data-steam>Reserve a Table</a>
       </nav>
 
       {/* fixed elements (nav, loader) stay outside SmoothScroll */}
@@ -153,7 +156,8 @@ export default function HomeClient({ home, settings, isDraftMode = false }) {
         <PlateSection {...home.menu} />
         <StackOver>
           <div ref={reserveRef}>
-            <Reservation {...home.reservation} contacts={settings.contacts} />
+            {/* <Reservation {...home.reservation} contacts={settings.contacts} /> */}
+            <OurWork />
           </div>
         </StackOver>
         <SayHello {...home.hello} />
@@ -161,7 +165,7 @@ export default function HomeClient({ home, settings, isDraftMode = false }) {
       </SmoothScroll>
       </div>
       </div>
-
+      <SteamHover />
       {isDraftMode && (
         <a href="/api/draft-mode/disable" className="draft-badge">Previewing drafts · Exit</a>
       )}

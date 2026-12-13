@@ -1,0 +1,465 @@
+/* "Our Work" — a carousel of golden-ratio compositions. Geometry: spiral.js. Content: workData.js.
+   The section is exactly one screen tall. Each composition is a 21 × 13 (or, in a portrait
+   stage, 13 × 21) grid of SQUARE units, and the unit is the largest that fits the stage in BOTH
+   width and height, so the whole composition is always visible and a 13×8 tile really is
+   13:8 (≈ φ) at every screen size. */
+
+.section {
+  position: relative;
+  z-index: 1;
+  height: 100vh;
+  height: 100svh;
+  min-height: 440px;
+  background: var(--blue-ink, #0e273b);
+  color: var(--cream, #f0e3b5);
+  font-family: var(--font-sans);
+  overflow: hidden; /* tiles travel in from outside the stage */
+}
+
+/* ── Page layout ─────────────────────────────────────────────────────────────
+   Stacked (phones, tablets, short laptops):   head / meta / stage / controls
+   Side by side (wide screens): the text column on the left, the stage takes the full height. */
+.layout {
+  box-sizing: border-box;
+  height: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: clamp(16px, 3.5vh, 44px) clamp(16px, 4vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'head' 'meta' 'stage' 'controls';
+  row-gap: clamp(8px, 1.8vh, 18px);
+  column-gap: clamp(28px, 3vw, 56px);
+}
+/* Side by side: wide screens, and phones held sideways (where height is what's scarce). */
+@media (min-width: 1200px) and (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 3/2) {
+  .layout {
+    grid-template-columns: clamp(180px, 19vw, 320px) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head stage'
+      'meta stage'
+      '.    stage'
+      'controls stage';
+  }
+}
+
+/* ── Heading ─────────────────────────────────────────────────────────────── */
+.head {
+  grid-area: head;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold, #c89a3f);
+  margin-bottom: clamp(6px, 1.4vh, 14px);
+}
+.title {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: clamp(34px, min(6.4vw, 9vh), 104px);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  font-weight: 900;
+}
+.title em {
+  font-style: italic;
+  text-transform: none;
+  font-weight: 400;
+  color: var(--red, #b8332b);
+  letter-spacing: -0.02em;
+}
+
+/* ── Current slide: number, category, one line about it ──────────────────── */
+.meta {
+  grid-area: meta;
+  min-width: 0;
+}
+.metaInner {
+  animation: metaIn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes metaIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.counter {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--gold, #c89a3f);
+  margin-bottom: 6px;
+}
+.label {
+  margin: 0;
+  font-size: clamp(20px, min(2.3vw, 3.8vh), 34px);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.blurb {
+  margin: 6px 0 0;
+  max-width: 40ch;
+  font-size: clamp(13px, min(1.1vw, 2vh), 17px);
+  line-height: 1.4;
+  color: var(--cream-deep, #e2d291);
+}
+
+/* ── Stage and compositions ──────────────────────────────────────────────── */
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  container: work-stage / size; /* compositions size themselves from this box */
+  touch-action: pan-y; /* horizontal swipes go to the carousel, vertical ones scroll the page */
+}
+.comp {
+  --cols: 21;
+  --rows: 13;
+  --orient: landscape; /* read by the JavaScript */
+  --gap: clamp(4px, 1.1cqmin, 10px);
+  --u: min(
+    (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols),
+    (100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows)
+  );
+  position: absolute;
+  inset: 0;
+  margin: auto; /* centred in the stage */
+  width: calc(var(--u) * var(--cols) + (var(--cols) - 1) * var(--gap));
+  height: calc(var(--u) * var(--rows) + (var(--rows) - 1) * var(--gap));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--u));
+  grid-template-rows: repeat(var(--rows), var(--u));
+  gap: var(--gap);
+  visibility: hidden;
+}
+.comp[data-initial] {
+  visibility: visible;
+}
+
+/* Placement per orientation (custom properties set on each tile). */
+.tile {
+  grid-column: var(--l-col);
+  grid-row: var(--l-row);
+}
+.tile[data-hide-l] {
+  display: none;
+}
+/* A stage taller than wide gets the rectangle turned on its side: bigger tiles. */
+@container work-stage (orientation: portrait) {
+  .comp {
+    --cols: 13;
+    --rows: 21;
+    --orient: portrait;
+  }
+  .tile,
+  .tile[data-hide-l] {
+    display: block;
+    grid-column: var(--p-col);
+    grid-row: var(--p-row);
+  }
+  .tile[data-hide-p] {
+    display: none;
+  }
+}
+/* Narrow phones: at most four tiles, so the smallest stays legible. */
+@container work-stage (orientation: portrait) and (max-width: 480px) {
+  .comp {
+    --orient: compact;
+  }
+  .tile,
+  .tile[data-hide-l],
+  .tile[data-hide-p] {
+    display: block;
+    grid-column: var(--c-col);
+    grid-row: var(--c-row);
+  }
+  .tile[data-hide-c] {
+    display: none;
+  }
+}
+
+/* ── Tiles ───────────────────────────────────────────────────────────────── */
+.tile {
+  position: relative;
+  min-width: 0;
+  container-type: size; /* type in slides and captions scales with the tile */
+  will-change: transform, opacity;
+}
+.figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--blue-deep, #163a55);
+}
+.media {
+  position: absolute;
+  inset: 0;
+}
+.media img,
+.media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) {
+  .tile:hover .media img,
+  .tile:hover .media video {
+    transform: scale(1.04);
+  }
+}
+
+/* Caption: always visible (nothing is hover-only), sized to the tile. */
+.caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: clamp(7px, 4cqi, 22px);
+  padding-top: clamp(20px, 14cqh, 64px);
+  background: linear-gradient(180deg, transparent, rgba(8, 22, 34, 0.82));
+  color: var(--cream, #f0e3b5);
+  pointer-events: none;
+}
+.captionMeta,
+.captionTitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.captionMeta {
+  font-size: clamp(9px, 2.6cqi, 12px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cream-deep, #e2d291);
+  opacity: 0.85;
+}
+.captionTitle {
+  font-size: clamp(12px, 6cqi, 32px);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+/* On small tiles only the title fits comfortably. */
+@container (max-width: 190px) {
+  .captionMeta {
+    display: none;
+  }
+}
+
+/* ── Campaign slides, set in type ────────────────────────────────────────── */
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(8px, 7cqi, 36px);
+}
+.slideRed {
+  background: var(--red, #b8332b);
+  color: var(--cream, #f0e3b5);
+}
+.slideCream {
+  background: var(--cream, #f0e3b5);
+  color: var(--blue-ink, #0e273b);
+}
+.slideBlue {
+  background: var(--blue, #1f4d6e);
+  color: var(--cream, #f0e3b5);
+}
+.slideEyebrow {
+  font-size: clamp(8px, 4.5cqi, 12px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.slideText {
+  font-size: clamp(14px, min(16cqi, 26cqh), 96px);
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+/* Slides carry their own words and campaign line, so their caption is for screen readers only. */
+.tileSlide .caption {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* ── Controls ────────────────────────────────────────────────────────────── */
+.controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.arrow {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(240, 227, 181, 0.4);
+  background: transparent;
+  color: var(--cream, #f0e3b5);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.arrow:hover:not(:disabled),
+.arrow:focus-visible {
+  background: var(--cream, #f0e3b5);
+  color: var(--blue-ink, #0e273b);
+  border-color: var(--cream, #f0e3b5);
+}
+.arrow:disabled,
+.tab:disabled {
+  cursor: default;
+}
+.tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--cream, #f0e3b5);
+  opacity: 0.5;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity 0.25s ease;
+}
+.tab::after {
+  /* the current-slide indicator */
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 2px;
+  background: var(--gold, #c89a3f);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tab:hover:not(:disabled),
+.tab:focus-visible,
+.tab[aria-current] {
+  opacity: 1;
+}
+.tab[aria-current]::after {
+  transform: scaleX(1);
+}
+.tabNumber {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold, #c89a3f);
+}
+.tabLabel {
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Phones: numbers only (each button still has its full name for screen readers). */
+@media (max-width: 599px) {
+  .tabLabel {
+    display: none;
+  }
+}
+
+/* Side by side: the slide list stacks in the text column, arrows below it. */
+@media (min-width: 1200px) and (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 3/2) {
+  .controls {
+    flex-wrap: wrap;
+    align-self: end;
+  }
+  .tabs {
+    order: -1;
+    flex: 0 0 100%;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 12px;
+  }
+  .tab {
+    width: 100%;
+    font-size: 15px;
+    padding: 0;
+  }
+  .tab::after {
+    left: 0;
+    right: auto;
+    width: 32px;
+  }
+}
+
+/* Phones: the counter sits beside the category name and the description keeps to one line,
+   leaving the height to the tiles. */
+@media (max-width: 599px) {
+  .metaInner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: baseline;
+  }
+  .counter {
+    margin: 0;
+  }
+  .blurb {
+    grid-column: 1 / -1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* Phones held sideways: fit the screen exactly, whatever its height; tighter type. */
+@media (max-height: 520px) and (min-aspect-ratio: 3/2) {
+  .section {
+    min-height: 0;
+  }
+  .title {
+    font-size: clamp(28px, 9vh, 44px);
+  }
+  .blurb {
+    display: none;
+  }
+  .tab {
+    min-height: 32px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metaInner {
+    animation: none;
+  }
+}
