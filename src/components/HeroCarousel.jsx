@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { renderDisplayText } from '@/sanity/text';
 import { sanityImageUrl } from '@/sanity/image';
+import SectionCta from './SectionCta';
 
 /**
  * @param {{ slides: Array, reelLabel?: string, active: boolean }} props
@@ -15,11 +16,30 @@ export default function HeroCarousel({ slides, reelLabel, active }) {
   const total = slides.length;
   const timerRef = useRef(null);
   const videoRef = useRef(null);
+  const sectionRef = useRef(null);
+  const visible = useRef(true);
   const slide = slides[idx] ?? {};
 
   useEffect(() => {
-    videoRef.current?.play()?.catch(() => {});
+    if (visible.current) videoRef.current?.play()?.catch(() => {});
   }, [idx, active]);
+
+  // Stop decoding the video once the hero has scrolled away (it is covered, then gone), and
+  // resume when it comes back. A playing full-screen video costs decode + compositing on every
+  // frame even when nobody can see it.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => {
+      visible.current = entry.isIntersecting;
+      const v = videoRef.current;
+      if (!v) return;
+      if (entry.isIntersecting) v.play()?.catch(() => {});
+      else v.pause();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     if (!active || total < 2) return;
     timerRef.current = setTimeout(() => {
@@ -36,7 +56,7 @@ export default function HeroCarousel({ slides, reelLabel, active }) {
   const poster = sanityImageUrl(slide.poster, { width: 1920, quality: 70 });
 
   return (
-    <section className="hero">
+    <section className="hero" ref={sectionRef}>
       <div className="hero-stage">
         <div className="hero-slide active">
           <div className="hero-slide-canvas">
@@ -82,6 +102,10 @@ export default function HeroCarousel({ slides, reelLabel, active }) {
       <div className="hero-overlay">
         <div className="hero-tag">{slide.tag}</div>
         <h2 className="hero-title">{renderDisplayText(slide.title)}</h2>
+        <div className="hero-ctas">
+          <SectionCta to="#work">See our work</SectionCta>
+          <SectionCta to="#hello" variant="ghost">Say hello</SectionCta>
+        </div>
         <div className="hero-meta">
           <div className="hero-client">
             {slide.client}

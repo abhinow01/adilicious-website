@@ -39,8 +39,13 @@ export default function SmoothScroll({ children, enabled = true }) {
       smoother.current = ScrollSmoother.create({
         wrapper: wrapper.current,
         content: content.current,
-        smooth: 1.1,          // seconds it takes to "catch up" to the native scroll position
-        effects: true,        // enables data-speed / data-lag attributes for parallax
+        // Seconds it takes to "catch up" to the native scroll position. Every scrubbed animation
+        // follows this smoothed position, so this is the only smoothing on the page (scrubs use
+        // `scrub: true`): 0.8s still glides, without the heavy, trailing feel of 1.1s + scrub lag.
+        smooth: 0.8,
+        // No element uses data-speed / data-lag, so skip the per-frame parallax pass.
+        // Turn back on if you add parallax with those attributes.
+        effects: false,
         smoothTouch: 0.1,     // a touch of smoothing on phones, mostly native feel
       });
     }

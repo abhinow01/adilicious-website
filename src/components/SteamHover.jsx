@@ -72,6 +72,7 @@ export default function SteamHover() {
       height: '100vh',
       pointerEvents: 'none',
       zIndex: String(Z_INDEX),
+      visibility: 'hidden', // shown only while there is steam (see run / frame)
     });
     document.body.appendChild(canvas);
     const ctx = canvas.getContext('2d');
@@ -161,10 +162,13 @@ export default function SteamHover() {
       ctx.globalAlpha = 1;
 
       raf = source || puffs.length ? requestAnimationFrame(frame) : 0;
+      // Idle: hide the canvas, so the browser stops compositing a full-screen layer every frame.
+      if (!raf) canvas.style.visibility = 'hidden';
     }
 
     function run() {
       if (raf) return;
+      canvas.style.visibility = 'visible';
       last = performance.now();
       raf = requestAnimationFrame(frame);
     }

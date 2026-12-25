@@ -1,16 +1,29 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { gsap, ScrollTrigger, ScrollSmoother, useGSAP, prefersReducedMotion } from '@/lib/gsap';
 import { useSmootherReady } from './SmoothScroll';
 import { renderDisplayText } from '@/sanity/text';
 import { sanityImageUrl } from '@/sanity/image';
+import SectionCta from './SectionCta';
+import usePauseOffscreen from '@/hooks/usePauseOffscreen';
 
 const pad = (n) => String(n).padStart(2, '0');
 
 const PX_PER_COURSE = 260;   // wheel distance (px) to move one course
 const RELEASE_PX = 160;      // extra scrolling at the first/last course before the page takes over
 const SNAP_DELAY = 180;      // ms of no input before the plate settles on the nearest course
+const GESTURE_GAP = 200;     // ms without wheel events that ends one scroll gesture
+const SWIPE_LOCK_PX = 10;    // touch movement before deciding: sideways = plate, up/down = page
+
+// Touch screens spin the plate with a sideways swipe (the hint says so).
+const coarseQuery = '(pointer: coarse)';
+const subscribeCoarse = (cb) => {
+  const mq = window.matchMedia(coarseQuery);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const isCoarse = () => window.matchMedia(coarseQuery).matches;
 
 /**
  * Content comes from the CMS (Home page → Menu): `courses` are the menu courses in plate order,
@@ -44,6 +57,8 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
   const info = useRef(null);
   const labels = useRef([]);
   const api = useRef({ goTo: () => {} });
+  const coarse = useSyncExternalStore(subscribeCoarse, isCoarse, () => false);
+  usePauseOffscreen(root); // the poster strip stops looping while the section is off screen
 
   const [active, setActive] = useState(0);
   const [mode, setMode] = useState('idle'); // idle | spinning | end
@@ -69,7 +84,9 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
       labels.current.forEach((el, i) => {
         if (el) el.style.transform = `translate(-50%, 0) rotate(${-angle - i * STEP}deg)`;
       });
-      posters.current?.style.setProperty('--spin', state.p.toFixed(4));
+      // A direct transform restyles one element; an inherited custom property (--spin) would
+      // restyle every poster inside it on every frame.
+      if (posters.current) posters.current.style.transform = `translateX(${(-state.p * 320).toFixed(1)}px)`;
       const idx = Math.round(state.p * (N - 1));
       if (idx !== lastActive) { lastActive = idx; setActive(idx); }
     };
@@ -133,26 +150,48 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
 
     const normalise = (e) => e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
 
+    // Who a scroll gesture belongs to is decided when it starts. A gesture that began on the page
+    // (a long flick, trackpad momentum) keeps scrolling the page even when the plate arrives
+    // under the pointer, so the page never "catches" mid-scroll. A gesture that starts on the
+    // plate spins it; when the plate runs out of courses, the rest of that gesture goes to the
+    // page, so a flick at the last course carries on down the page.
+    let lastWheel = 0;
+    let owner = 'page';
+    const onAnyWheel = (e) => {
+      const now = performance.now();
+      if (now - lastWheel > GESTURE_GAP) {
+        owner = stageEl.contains(e.target) && inZone() ? 'plate' : 'page';
+      }
+      lastWheel = now;
+    };
     const onWheel = (e) => {
       if (e.ctrlKey) return;                       // pinch-zoom on trackpads
       const dy = normalise(e);
       if (Math.abs(e.deltaX) > Math.abs(dy)) return;
-      if (!inZone()) { locked = false; return; }
+      if (owner !== 'plate' || !inZone()) { locked = false; return; }
       if (consume(dy)) e.preventDefault();
+      else owner = 'page';
     };
 
-    let touchY = null;
-    const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
+    // Touch: a sideways swipe spins the plate; up/down always scrolls the page.
+    let touch = null; // { x, y, axis: null | 'x' | 'y' }
+    const onTouchStart = (e) => { touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null }; };
     const onTouchMove = (e) => {
-      if (touchY === null) return;
-      const y = e.touches[0].clientY;
-      const dy = (touchY - y) * 1.8;
-      touchY = y;
-      if (!inZone()) return;
-      if (consume(dy) && e.cancelable) e.preventDefault();
+      if (!touch) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      const dx = touch.x - x;
+      if (!touch.axis) {
+        if (Math.max(Math.abs(dx), Math.abs(touch.y - y)) < SWIPE_LOCK_PX) return;
+        touch.axis = Math.abs(dx) > Math.abs(touch.y - y) ? 'x' : 'y';
+      }
+      if (touch.axis !== 'x') return;
+      touch.x = x;
+      consume(dx * 1.3);
+      if (e.cancelable) e.preventDefault();
     };
-    const onTouchEnd = () => { touchY = null; };
+    const onTouchEnd = () => { touch = null; };
 
+    window.addEventListener('wheel', onAnyWheel, { passive: true, capture: true });
     stageEl.addEventListener('wheel', onWheel, { passive: false });
     stageEl.addEventListener('touchstart', onTouchStart, { passive: true });
     stageEl.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -166,32 +205,41 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
     };
 
     // ------------------------------------------------ scroll-linked depth (ScrollTrigger scrub)
+    let onMove = null;
+    let onLeave = null;
     // Plate is "set down" on the table as the stage arrives, and tips away as it leaves.
     gsap.set(rig.current, { xPercent: -50, transformOrigin: '50% 50%' });
     gsap.set(cloth.current, { rotationX: 58, transformOrigin: '50% 100%' });
     if (!reduce) {
-      gsap.timeline({
-        scrollTrigger: { trigger: stageEl, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
+      // Moving a background repaints the whole (very large) cloth on every frame. The cloth has
+      // no background image at the moment, so only animate it when one is set.
+      const clothPattern = getComputedStyle(cloth.current).backgroundImage !== 'none';
+      const depth = gsap.timeline({
+        scrollTrigger: { trigger: stageEl, start: 'top bottom', end: 'bottom top', scrub: true },
         defaults: { ease: 'none' },
       })
         .fromTo(rig.current, { rotationX: 48, yPercent: 22, scale: 0.86 }, { rotationX: 24, yPercent: 0, scale: 1, duration: 0.5 })
-        .fromTo(cloth.current, { rotationX: 66, backgroundPositionY: '-80px' }, { rotationX: 58, backgroundPositionY: '0px', duration: 0.5 }, 0)
+        .fromTo(cloth.current, { rotationX: 66 }, { rotationX: 58, duration: 0.5 }, 0)
         .fromTo(info.current, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.2 }, 0.3)
-        .to(rig.current, { rotationX: 34, yPercent: -6, duration: 0.5 }, 0.5)
-        .to(cloth.current, { backgroundPositionY: '80px', duration: 0.5 }, 0.5);
+        .to(rig.current, { rotationX: 34, yPercent: -6, duration: 0.5 }, 0.5);
+      if (clothPattern) {
+        depth
+          .fromTo(cloth.current, { backgroundPositionY: '-80px' }, { backgroundPositionY: '0px', duration: 0.5 }, 0)
+          .to(cloth.current, { backgroundPositionY: '80px', duration: 0.5 }, 0.5);
+      }
 
       // Pointer parallax: the plate tilts towards the cursor, the light stays put.
       const tiltY = gsap.quickTo(rig.current, 'rotationY', { duration: 0.8, ease: 'power3' });
       const clothX = gsap.quickTo(cloth.current, 'x', { duration: 1.2, ease: 'power3' });
       const sheenX = gsap.quickTo(sheen.current, 'xPercent', { duration: 1, ease: 'power3' });
-      const onMove = (e) => {
+      onMove = (e) => {
         const r = stageEl.getBoundingClientRect();
         const nx = (e.clientX - r.left) / r.width - 0.5;   // -0.5 .. 0.5
         tiltY(nx * 10);
         clothX(nx * -30);
         sheenX(nx * -12);
       };
-      const onLeave = () => { tiltY(0); clothX(0); sheenX(0); };
+      onLeave = () => { tiltY(0); clothX(0); sheenX(0); };
       stageEl.addEventListener('pointermove', onMove);
       stageEl.addEventListener('pointerleave', onLeave);
     }
@@ -202,6 +250,9 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
     return () => {
       clearTimeout(snapTimer);
       clearTimeout(idleTimer);
+      window.removeEventListener('wheel', onAnyWheel, { capture: true });
+      if (onMove) stageEl.removeEventListener('pointermove', onMove);
+      if (onLeave) stageEl.removeEventListener('pointerleave', onLeave);
       stageEl.removeEventListener('wheel', onWheel);
       stageEl.removeEventListener('touchstart', onTouchStart);
       stageEl.removeEventListener('touchmove', onTouchMove);
@@ -220,6 +271,7 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
   const hint =
     mode === 'end' ? 'That’s the full menu — keep scrolling ↓'
     : mode === 'spinning' ? `Course ${active + 1} of ${N}`
+    : coarse ? 'Swipe the plate to spin it'
     : 'Scroll on the plate to spin it';
 
   const onKeyDown = (e) => {
@@ -280,6 +332,8 @@ export default function PlateSection({ eyebrow, title, markerLabel, courses = []
           <div className="plate-intro-eyebrow">{eyebrow}</div>
           <div className="plate-intro-title">{renderDisplayText(title)}</div>
         </header>
+
+        <SectionCta to="#hello" variant="ink" className="plate-cta">Order a course</SectionCta>
 
         <div className={'plate-hint ' + mode} aria-live="polite">{hint}</div>
 
