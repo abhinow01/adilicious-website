@@ -9,7 +9,7 @@ import Manifesto from '@/components/Manifesto';
 import SayHello from '@/components/SayHello';
 import SmoothScroll from '@/components/SmoothScroll';
 import StackOver from '@/components/StackOver';
-import { ScrollSmoother } from '@/lib/gsap';
+import { scrollToSection } from '@/lib/scroll';
 import Image from 'next/image';
 import useIsMobile from '@/hooks/useIsMobile';
 import HangingSignLoader from '@/components/loader';
@@ -93,19 +93,14 @@ export default function HomeClient({ home, settings, isDraftMode = false }) {
       setShowNav(window.scrollY <= 10);
     };
 
-    window.addEventListener('scroll', handleScroll);
+    // Passive: the browser never waits for this handler before scrolling.
+    window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const scrollToHash = (e) => {
-    const id = e.currentTarget.getAttribute('href');
-    const target = id && document.querySelector(id);
-    if (!target) return;
-    e.preventDefault();
-    const smoother = ScrollSmoother.get();
-    if (smoother) smoother.scrollTo(target, true, 'top top');
-    else target.scrollIntoView({ behavior: 'smooth' });
+    if (scrollToSection(e.currentTarget.getAttribute('href'))) e.preventDefault();
   };
 
   useEffect(() => {
@@ -141,10 +136,10 @@ export default function HomeClient({ home, settings, isDraftMode = false }) {
         <div className="nav-links">
           <a href="#kitchen" onClick={scrollToHash}>Kitchen</a>
           <a href="#menu" onClick={scrollToHash}>Menu</a>
-          <a href="#reserve" onClick={scrollToHash}>Book</a>
+          <a href="#hello" onClick={scrollToHash}>Book</a>
           <a href="#hello" onClick={scrollToHash}>Say hello</a>
         </div>
-        <a className="nav-cta" href="#reserve" onClick={scrollToHash} data-steam>Reserve a Table</a>
+        <a className="nav-cta" href="#hello" onClick={scrollToHash} data-steam>Reserve a Table</a>
       </nav>
 
       {/* fixed elements (nav, loader) stay outside SmoothScroll */}

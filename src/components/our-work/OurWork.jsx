@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { gsap, ScrollSmoother, ScrollTrigger, useGSAP, prefersReducedMotion } from '@/lib/gsap';
 import { useSmootherReady } from '../SmoothScroll';
+import SectionCta from '../SectionCta';
+import { isJumping } from '@/lib/scroll';
 import { SLIDES } from './workData';
 import { gridSize, imageSizes, pole, spiralOffset, tileRects } from './spiral';
 import styles from './OurWork.module.css';
@@ -125,6 +127,8 @@ export default function OurWork() {
         if (smoother?.paused()) smoother.paused(false);
       };
       const hold = () => {
+        // A nav link or CTA is carrying the visitor past this section: never stop that.
+        if (isJumping()) return;
         const smoother = ScrollSmoother.get();
         if (!smoother || smoother.paused()) return;
         smoother.paused(true); // also drops any scroll that was still "in flight"
@@ -357,6 +361,10 @@ export default function OurWork() {
             Our <em>work</em>
           </h2>
         </header>
+
+        <div className={styles.cta}>
+          <SectionCta to="#hello">Start a project</SectionCta>
+        </div>
 
         <div className={styles.meta} data-work-reveal aria-live="polite">
           <div key={slide.id} className={styles.metaInner}>

@@ -274,6 +274,7 @@ a { text-decoration: none; }
   height: 100vh;
   width: 100%;
   overflow: hidden;
+  contain: paint;
   background: var(--blue-ink);
 }
 .hero-stage {
@@ -793,6 +794,7 @@ a { text-decoration: none; }
   position: absolute; inset: 0;
   background: #06121c;
   opacity: 0;
+  visibility: hidden; /* no layer while invisible; StackOver animates autoAlpha */
   pointer-events: none;
   z-index: 50;
 }
@@ -837,8 +839,11 @@ a { text-decoration: none; }
     0 40px 80px -30px rgba(14, 39, 59, 0.55),
     0 2px 0 rgba(255, 255, 255, 0.3) inset;
   outline: none;
-  overscroll-behavior: contain;
+  /* (no overscroll-behavior: contain here: on this overflow:hidden box it stopped the mouse
+     wheel from ever reaching the page while the cursor was over the plate) */
   user-select: none;
+  touch-action: pan-y;   /* vertical swipes scroll the page; sideways swipes spin the plate */
+  contain: paint;        /* nothing inside paints outside the stage: limits repaint work */
 }
 .plate-stage:focus-visible { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--blue); }
 
@@ -965,15 +970,19 @@ a { text-decoration: none; }
   transform-style: preserve-3d;
   will-change: transform;
 }
+/* A zero-size pivot at the plate's centre. (It used to be a plate-sized box: as a 3D layer each
+   of the 8 cost a full plate of GPU memory and rasterisation.) */
 .plate-label {
-  position: absolute; inset: 0;
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 0; height: 0;
   pointer-events: none;
-  transform-origin: center;
+  transform-origin: 0 0;
 }
 .rim-label {
   position: absolute;
-  top: 4%;
-  left: 50%;
+  top: calc(var(--plate-d) * -0.46);   /* same spot as before: 4% below the plate's top edge */
+  left: 0;
   font-size: clamp(16px, 2vw, 30px);
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -1172,7 +1181,9 @@ a { text-decoration: none; }
   font-weight: 500;
   max-width: 24ch;
 }
-.mf-word { will-change: opacity; }
+/* Each word gets its own GPU layer only while the manifesto is pinned and animating
+   (Manifesto.jsx toggles .mf-live); 30+ permanent layers cost compositing on every frame. */
+.mf-live .mf-word { will-change: opacity; }
 .mf-sign {
   margin-top: 40px;
   font-style: italic;
@@ -1394,4 +1405,64 @@ a { text-decoration: none; }
   color: #fff;
   font: 600 12px/1 system-ui, sans-serif;
   letter-spacing: 0.02em;
+}
+
+/* =============================================================
+   PERFORMANCE — endless loops pause while off screen
+   (usePauseOffscreen sets data-offscreen on the section)
+   ============================================================= */
+[data-offscreen] .ticker-track,
+[data-offscreen] .plate-posters-track {
+  animation-play-state: paused;
+}
+
+/* =============================================================
+   SECTION CALLS TO ACTION — same pill as the nav button
+   ============================================================= */
+.section-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.section-cta::after {
+  content: '';
+  width: 7px; height: 7px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-left: 2px;
+}
+.section-cta:hover,
+.section-cta:focus-visible { transform: translateY(-1px); }
+.section-cta--solid { background: var(--cream); color: var(--blue-deep); }
+.section-cta--solid:hover,
+.section-cta--solid:focus-visible { background: var(--blue-deep); color: var(--cream); border-color: rgba(240, 227, 181, 0.4); }
+.section-cta--ghost { background: transparent; color: var(--cream); border-color: rgba(240, 227, 181, 0.55); }
+.section-cta--ghost:hover,
+.section-cta--ghost:focus-visible { background: var(--cream); color: var(--blue-deep); border-color: var(--cream); }
+.section-cta--ink { background: var(--blue-deep); color: var(--cream); }
+.section-cta--ink:hover,
+.section-cta--ink:focus-visible { background: var(--red); color: var(--cream); }
+
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; pointer-events: auto; }
+.mf-cta { margin-top: 32px; }
+/* bottom centre of the plate stage, between the arrows */
+.plate-cta { position: absolute; z-index: 7; left: 50%; bottom: 30px; translate: -50% 0; }
+
+@media (max-width: 767px) {
+  .section-cta { padding: 10px 16px; font-size: 10px; letter-spacing: 0.14em; }
+  .hero-ctas { margin-top: 20px; gap: 10px; }
+  .plate-cta { bottom: 18px; }
 }

@@ -46,7 +46,9 @@ export default function StackOver({ children, className = '', scale = 0.9, dim =
           transformOrigin: () => `50% ${isTall() ? el.offsetHeight - window.innerHeight / 2 : el.offsetHeight / 2}px`,
         },
         { scale: reduce ? 1 : scale, borderRadius: radius, ease: 'none' }, 0)
-      .fromTo(shade.current, { opacity: 0 }, { opacity: dim, ease: 'none' }, 0);
+      // autoAlpha: at 0 the shade is also visibility:hidden, so the browser drops its
+      // full-screen layer instead of compositing an invisible one on every frame.
+      .fromTo(shade.current, { autoAlpha: 0 }, { autoAlpha: dim, ease: 'none' }, 0);
   }, { scope: outer, dependencies: [ready] });
 
   return (

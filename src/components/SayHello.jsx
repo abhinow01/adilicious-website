@@ -28,11 +28,14 @@ export default function SayHello({ smallWords = '', bigWord = '', subline, postc
       const tl = gsap.timeline({
         defaults: { ease: 'power2.out' },
         scrollTrigger: {
+          // "Say hello" links land at the end of this trigger: the finished postcard
+          // (see scrollToSection in src/lib/scroll.js).
+          id: 'hello',
           trigger: pin.current,
           start: 'top top',
           end: '+=320%',
           pin: true,
-          scrub: 0.8,
+          scrub: true, // ScrollSmoother already smooths the scroll; extra scrub lag only adds delay
           anticipatePin: 1,
         },
       });

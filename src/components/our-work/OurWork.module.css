@@ -26,9 +26,10 @@
   margin: 0 auto;
   padding: clamp(16px, 3.5vh, 44px) clamp(16px, 4vw, 56px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  /* the CTA sits beside the heading, so it costs the stage no height */
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: 'head' 'meta' 'stage' 'controls';
+  grid-template-areas: 'head cta' 'meta meta' 'stage stage' 'controls controls';
   row-gap: clamp(8px, 1.8vh, 18px);
   column-gap: clamp(28px, 3vw, 56px);
 }
@@ -36,12 +37,25 @@
 @media (min-width: 1200px) and (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 3/2) {
   .layout {
     grid-template-columns: clamp(180px, 19vw, 320px) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       'head stage'
       'meta stage'
+      'cta  stage'
       '.    stage'
       'controls stage';
+  }
+}
+
+/* ── Call to action ─────────────────────────────────────────────────────── */
+.cta {
+  grid-area: cta;
+  align-self: end;
+}
+@media (min-width: 1200px) and (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 3/2) {
+  .cta {
+    align-self: start;
+    margin-top: clamp(4px, 1.5vh, 16px);
   }
 }
 
@@ -50,6 +64,7 @@
   grid-area: head;
 }
 .eyebrow {
+  white-space: nowrap; /* shares its row with the CTA on phones; may run under it, never wraps */
   font-size: 11px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
