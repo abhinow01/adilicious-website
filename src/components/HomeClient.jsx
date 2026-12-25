@@ -137,9 +137,9 @@ export default function HomeClient({ home, settings, isDraftMode = false }) {
           <a href="#kitchen" onClick={scrollToHash}>Kitchen</a>
           <a href="#menu" onClick={scrollToHash}>Menu</a>
           <a href="#hello" onClick={scrollToHash}>Book</a>
-          <a href="#hello" onClick={scrollToHash}>Say hello</a>
         </div>
-        <a className="nav-cta" href="#hello" onClick={scrollToHash} data-steam>Reserve a Table</a>
+        {/* Top-right call to action: lands on the finished postcard (see scrollToSection). */}
+        <a className="nav-cta" href="#hello" onClick={scrollToHash} data-steam>Order a course</a>
       </nav>
 
       {/* fixed elements (nav, loader) stay outside SmoothScroll */}

@@ -1,5 +1,7 @@
 'use client';
+
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import Image from 'next/image';
 import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap';
 import { useSmootherReady } from './SmoothScroll';
 import { DEFAULT_CATEGORY, ENQUIRY_CATEGORIES, LIMITS } from '@/lib/enquiries/categories';
@@ -25,6 +27,28 @@ export default function SayHello({ smallWords = '', bigWord = '', subline, postc
       const { isMobile } = ctx.conditions;
       if (reduce) return;
 
+      // Where "come say hello" ends up once the postcard is in: centred in the band between the
+      // top of the screen and the top of the postcard, and scaled down just enough to fit there
+      // (never larger than the designed size). Measured from the real layout, so it works on any
+      // screen; recalculated whenever ScrollTrigger refreshes (resize, fonts, content).
+      const MARGIN = 14;      // px kept clear above the heading and above the postcard
+      const finalPose = () => {
+        const stage = root.current.querySelector('.hello-stage');
+        const line = root.current.querySelector('.hello-line');
+        const word = root.current.querySelector('.hello-word');
+        const wrap = root.current.querySelector('.postcard-wrap');
+        const H = stage.offsetHeight;
+        const top = line.offsetTop;
+        const bottom = word.offsetTop + word.offsetHeight;
+        const band = Math.max(0, wrap.offsetTop - 2 * MARGIN);
+        const scale = Math.min(isMobile ? 0.6 : 0.46, band / Math.max(1, bottom - top));
+        const centre = MARGIN + band / 2;
+        // transform-origin is the stage centre: a point p lands at H/2 + (p - H/2) * scale + y
+        const y = centre - H / 2 - ((top + bottom) / 2 - H / 2) * scale;
+        return { y, scale };
+      };
+      let pose = finalPose();
+
       const tl = gsap.timeline({
         defaults: { ease: 'power2.out' },
         scrollTrigger: {
@@ -37,6 +61,8 @@ export default function SayHello({ smallWords = '', bigWord = '', subline, postc
           pin: true,
           scrub: true, // ScrollSmoother already smooths the scroll; extra scrub lag only adds delay
           anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onRefreshInit: () => { pose = finalPose(); },
         },
       });
 
@@ -48,8 +74,10 @@ export default function SayHello({ smallWords = '', bigWord = '', subline, postc
         // postcard comes in; "hello" makes room but stays the loudest thing on screen
         .to('.hello-sub', { opacity: 0, duration: 0.25 }, 'card')
         .to('.hello-stage', {
-          y: () => -window.innerHeight * (isMobile ? 0.33 : 0.36),
-          scale: isMobile ? 0.6 : 0.46,
+          y: () => pose.y,
+          scale: () => pose.scale,
+          // on very short screens (a phone held sideways) there is no room: let the card speak
+          autoAlpha: () => (pose.scale < 0.16 ? 0 : 1),
           duration: 1,
           ease: 'power2.inOut',
         }, 'card')
@@ -208,7 +236,8 @@ function Postcard({ copy, thanks }) {
               <span>{copy.postmarkTop}</span><strong>{today}</strong><span>{copy.postmarkBottom}</span>
             </div>
             <div className="pc-stamp" aria-hidden="true">
-              <img src="/assets/logo-dark.png" alt="" />
+              {/* 545×534 source shown ~70px wide: served resized and in a modern format */}
+              <Image src="/assets/logo-dark.png" alt="" width={545} height={534} sizes="80px" />
               <span>{copy.stampText}</span>
             </div>
           </div>

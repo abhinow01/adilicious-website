@@ -11,6 +11,7 @@
   --blue-deep: #163a55;
   --blue-ink: #0e273b;
   --red: #b8332b;
+  --red-on-dark: #cf4036;   /* the brand red, lifted just enough for 3:1 contrast on --blue-ink */
   --red-deep: #8c241d;
   --red-dark: #5a1410;
   --plate: #faf7ee;
@@ -293,6 +294,17 @@ a { text-decoration: none; }
   inset: 0;
   overflow: hidden;
 }
+/* One <video> per slide, stacked; the active one fades in over the previous (HeroCarousel). */
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.hero-video.is-active { opacity: 1; z-index: 1; }
 .hero-slide-canvas::after {
   content: '';
   position: absolute;
@@ -302,12 +314,16 @@ a { text-decoration: none; }
 }
 
 .hero-overlay {
+  /* room kept clear for the fixed nav (its padding + the 75px logo + a gap), so the slide
+     text can never run under the logo; the title shrinks to fit instead (see HeroCarousel) */
+  --nav-clear: 112px;
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 60px 56px 120px 56px;
+  /* bottom-aligned; "safe" = if it still can't fit, overflow downwards, never up into the logo */
+  justify-content: safe flex-end;
+  padding: var(--nav-clear) 56px 120px 56px;
   z-index: 5;
   pointer-events: none;
 }
@@ -329,7 +345,9 @@ a { text-decoration: none; }
 .hero-title {
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: clamp(72px, 12vw, 200px);
+  /* --hero-fit (1 by default) is lowered by HeroCarousel only when a slide's text would not
+     fit between the nav and the progress bars on this screen */
+  font-size: calc(clamp(72px, 12vw, 200px) * var(--hero-fit, 1));
   line-height: 0.85;
   letter-spacing: -0.01em;
   color: var(--cream);
@@ -370,18 +388,28 @@ a { text-decoration: none; }
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;                  /* the 24px tap targets space the dots (was 8px dots + 12px gap) */
   z-index: 10;
 }
 .hero-dot {
+  /* a 24px tap target (WCAG target size) around the same 8px dot, drawn by ::before */
+  position: relative;
+  width: 24px; height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.hero-dot::before {
+  content: '';
+  position: absolute;
+  left: 8px; top: 8px;
   width: 8px; height: 8px;
   border-radius: 50%;
   background: rgba(240, 227, 181, 0.4);
-  border: none;
-  cursor: pointer;
   transition: all 0.3s;
 }
-.hero-dot.active {
+.hero-dot.active::before {
   background: var(--cream);
   transform: scale(1.6);
 }
@@ -771,10 +799,12 @@ a { text-decoration: none; }
 @media (max-width: 900px) {
   .nav { padding: 16px 20px; }
   .nav-links { display: none; }
-  .hero-overlay { padding: 40px 20px 100px; }
+  /* nav padding 16px + logo (75px up to 767px wide, 50px below) + a gap */
+  .hero-overlay { --nav-clear: 108px; padding: var(--nav-clear) 20px 100px; }
   .hero-dots, .hero-sound { display: none; }
   .hero-progress { left: 20px; right: 20px; }
-  .plate-intro { padding: 40px 20px 0; flex-direction: column; gap: 18px; }
+  /* (an old 40px padding here, from before the plate redesign, pushed the label onto the
+     "Tonight's pick" marker on small screens) */
   .plate-arrow.left { left: -10px; opacity: 0.85; }
   .plate-arrow.right { right: -10px; opacity: 0.85; }
   .reservation { padding: 80px 20px; }
@@ -870,6 +900,7 @@ a { text-decoration: none; }
 }
 
 /* posters on the back wall */
+/* POSTER MARQUEE — not rendered for now (commented out in PlateSection.jsx); styles kept for reuse. */
 .plate-posters {
   position: absolute;
   top: calc(var(--head) * 0.1);
@@ -1042,27 +1073,14 @@ a { text-decoration: none; }
   margin-top: 10px;
 }
 
-.plate-hint {
-  position: absolute;
-  z-index: 6;
-  top: 28px; right: 36px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--cream);
-  background: rgba(14, 39, 59, 0.45);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(240, 227, 181, 0.25);
-  transition: background 0.3s, color 0.3s;
-}
-.plate-hint.end { background: var(--cream); color: var(--blue-deep); }
 
 .plate-info {
   position: absolute;
   z-index: 5;
   left: 50%;
-  top: calc(var(--head) + var(--plate-d) * 0.2);
+  /* below the rim: by the plate's size, but never lower than its visible part allows (on short
+     screens the width-based value pushed the course text past the bottom of the stage) */
+  top: calc(var(--head) + min(var(--plate-d) * 0.2, var(--vis) * 0.42));
   bottom: 12px;
   width: min(560px, 60vw);
   transform: translateX(-50%);
@@ -1137,17 +1155,19 @@ a { text-decoration: none; }
 }
 
 @media (max-width: 767px) {
+  .hero-overlay { --nav-clear: 84px; }   /* logo is 50px below 768px */
   .plate-section { padding: 0 10px; }
   .plate-stage {
     --plate-d: 122vw;          /* on phones 80vw is too small to read — the arc overflows instead */
     --head: 92px;
     border-radius: 24px;
   }
-  .plate-intro { top: 18px; left: 18px; }
+  /* phones: "Tonight's menu" and the "Tonight's pick" marker stack, centred, above the plate */
+  .plate-intro { top: 8px; left: 0; right: 0; text-align: center; }
+  .plate-marker span { bottom: 10px; }
   .plate-intro-title { display: none; }
-  .plate-hint { top: 14px; right: 14px; font-size: 9px; padding: 7px 12px; }
   .plate-progress { display: none; }
-  .plate-info { width: 72vw; top: calc(var(--head) + var(--plate-d) * 0.16); bottom: 8px; }
+  .plate-info { width: 72vw; top: calc(var(--head) + min(var(--plate-d) * 0.16, var(--vis) * 0.42)); bottom: 8px; }
   .plate-info-desc { display: none; }
   .plate-arrow { width: 40px; height: 40px; bottom: 14px; font-size: 18px; }
   .plate-arrow.left { left: 12px; }
@@ -1221,7 +1241,8 @@ a { text-decoration: none; }
   margin-bottom: -0.2em;
 }
 .hello-word {
-  font-size: clamp(120px, 26vw, 440px);
+  /* the height cap only matters on very short screens (a phone held sideways) */
+  font-size: clamp(120px, min(26vw, 52svh), 440px);
   font-weight: 900;
   line-height: 0.92;
   letter-spacing: -0.06em;
@@ -1247,7 +1268,10 @@ a { text-decoration: none; }
 }
 .postcard {
   position: relative;
-  width: min(940px, 100%);
+  /* the widest 3:2 card that also fits the height below the heading: on short screens it gets
+     narrower instead of being squashed (max-height alone broke the 3:2 shape) */
+  width: min(940px, 100%, calc((73vh - 24px) * 1.5));
+  width: min(940px, 100%, calc((73svh - 24px) * 1.5));
   aspect-ratio: 3 / 2;
   max-height: calc(73vh - 24px);
   transform-style: preserve-3d;   /* no filter here — filters flatten 3D and break the flip */
@@ -1387,6 +1411,12 @@ a { text-decoration: none; }
   .pc-address { gap: 10px; }
   .pc-message { min-height: 90px; font-size: 16px; }
 }
+/* Phones held sideways (and other very short screens): the card gets almost the whole height.
+   The heading fades out at the end of the animation there (SayHello). */
+@media (max-height: 520px) and (min-width: 768px) {
+  .postcard-wrap { top: 2svh; }
+  .postcard { width: min(940px, 100%); aspect-ratio: auto; height: calc(96svh - 12px); max-height: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .postcard-wrap { position: relative; top: auto; padding-bottom: 40px; }
   .hello-pin { height: auto; min-height: 100vh; }
@@ -1458,11 +1488,8 @@ a { text-decoration: none; }
 
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; pointer-events: auto; }
 .mf-cta { margin-top: 32px; }
-/* bottom centre of the plate stage, between the arrows */
-.plate-cta { position: absolute; z-index: 7; left: 50%; bottom: 30px; translate: -50% 0; }
 
 @media (max-width: 767px) {
   .section-cta { padding: 10px 16px; font-size: 10px; letter-spacing: 0.14em; }
   .hero-ctas { margin-top: 20px; gap: 10px; }
-  .plate-cta { bottom: 18px; }
 }
